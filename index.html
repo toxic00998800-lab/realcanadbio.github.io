@@ -660,13 +660,31 @@
             if (event.key === "Escape" && profile.inert) setClipMode(false);
         });
 
-        for (const cash of profile.querySelectorAll(".cash")) {
+        const banknotes = profile.querySelectorAll(".cash");
+        const touchLayout = matchMedia("(hover: none) and (pointer: coarse)");
+        let previewLink = null;
+        let lastPointer = "";
+
+        document.addEventListener("pointerdown", event => {
+            lastPointer = event.pointerType;
+            if (!event.target.closest(".profile-link")) previewLink = null;
+        });
+        document.addEventListener("keydown", () => { previewLink = null; });
+        window.addEventListener("pagehide", () => { previewLink = null; });
+
+        for (const cash of banknotes) {
             let closeTimer;
-            cash.addEventListener("click", () => {
+            function lift() {
                 clearTimeout(closeTimer);
                 cash.classList.add("open");
                 closeTimer = setTimeout(() => cash.classList.remove("open"), 1250);
-            });
+            }
+            cash.addEventListener("click", lift);
+            cash.addEventListener("preview", lift);
+        }
+
+        function liftBanknotes() {
+            for (const cash of banknotes) cash.dispatchEvent(new Event("preview"));
         }
 
         for (const link of links) {
@@ -679,11 +697,28 @@
             link.addEventListener("pointerenter", event => {
                 if (event.pointerType === "mouse") animateIcon();
             });
-            link.addEventListener("pointerdown", animateIcon);
-            link.addEventListener("click", animateIcon);
+            link.addEventListener("click", event => {
+                const pointer = event.pointerType || lastPointer;
+                const touch = event.detail > 0 && (pointer === "touch" ||
+                    pointer === "pen" || (!pointer && touchLayout.matches));
+                animateIcon();
+                if (touch && previewLink !== link) {
+                    event.preventDefault();
+                    previewLink = link;
+                    liftBanknotes();
+                    return;
+                }
+                previewLink = null;
+            });
+            if (touchLayout.matches && !motion.matches) {
+                setTimeout(animateIcon, 400 + links.indexOf(link) * 180);
+            }
         }
 
-        document.getElementById("discord-link").addEventListener("click", () => {
+        if (touchLayout.matches && !motion.matches) setTimeout(liftBanknotes, 350);
+
+        document.getElementById("discord-link").addEventListener("click", event => {
+            if (event.defaultPrevented) return;
             navigator.clipboard?.writeText("cleanpadol").catch(() => {});
         });
 
