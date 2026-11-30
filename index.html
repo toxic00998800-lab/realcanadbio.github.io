@@ -44,6 +44,7 @@
         .shade, .petals {
             position: absolute;
             inset: 0;
+            transition: opacity .3s ease;
         }
 
         .shade {
@@ -68,6 +69,39 @@
             to   { transform: translate(0, calc(100vh + 40px)) rotate(360deg); }
         }
 
+        .view-toggle {
+            position: fixed;
+            z-index: 10;
+            top: calc(12px + env(safe-area-inset-top, 0px));
+            right: calc(12px + env(safe-area-inset-right, 0px));
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 1px solid #ffffff30;
+            border-radius: 14px;
+            background: #190e1ebd;
+            color: #fff2fa;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .view-toggle svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .view-toggle .close-icon,
+        .clip-mode .view-toggle .expand-icon { display: none; }
+
+        .clip-mode .view-toggle .close-icon { display: block; }
+
         .page {
             position: relative;
             min-height: 100vh;
@@ -84,6 +118,7 @@
         }
 
         .profile {
+            --reflection: rgb(185, 128, 202);
             position: relative;
             isolation: isolate;
             width: min(100%, 460px);
@@ -93,7 +128,34 @@
             -webkit-backdrop-filter: blur(8px);
             backdrop-filter: blur(8px);
             text-align: center;
+            transition: opacity .28s ease, visibility 0s;
         }
+
+        /* У кромки один источник света: левая и верхняя грани светлее. */
+        .profile::before {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            inset: 0;
+            border: 1px solid #f0cee633;
+            border-radius: inherit;
+            border-top-color: color-mix(in srgb, var(--reflection) 55%, #fff9);
+            border-left-color: color-mix(in srgb, var(--reflection) 42%, transparent);
+            border-bottom-color: color-mix(in srgb, var(--reflection) 25%, transparent);
+            border-right-color: #f0cee61c;
+            box-shadow: inset 0 1px 6px #ffecfc0c;
+            transition: border-color .85s ease;
+            pointer-events: none;
+        }
+
+        .clip-mode .profile {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity .28s ease, visibility 0s .28s;
+        }
+
+        .clip-mode .shade, .clip-mode .petals { opacity: 0; }
 
         .effect {
             position: absolute;
@@ -111,46 +173,41 @@
             position: relative;
             z-index: 3;
             margin: 0 0 26px;
-            color: #f5cce9;
             font-size: 36px;
             font-weight: 800;
             line-height: 1.15;
             letter-spacing: .12em;
         }
 
-        /* Торец, хром и жидкость точно совмещены по контуру букв. */
         .wordmark {
+            --glint-x: 27%;
+            --wave: polygon(0 105%, 100% 105%, 100% 110%, 0 110%);
             position: relative;
             display: inline-grid;
             isolation: isolate;
             vertical-align: top;
-            --glint-x: 27%;
-            --wave: polygon(0 105%, 100% 105%, 100% 110%, 0 110%);
             filter: drop-shadow(0 4px 4px #190c2299);
         }
 
-        .wordmark-depth, .wordmark-base, .wordmark-ink {
+        .wordmark > span {
             grid-area: 1 / 1;
             white-space: nowrap;
         }
 
         .wordmark-depth {
-            z-index: 0;
-            color: #d19ad9;
+            color: var(--reflection);
             pointer-events: none;
             user-select: none;
             text-shadow:
-                .5px 1px 0 #bc83c8,
-                1px 2px 0 #a265b3,
+                .5px 1px 0 var(--reflection),
+                1px 2px 0 var(--reflection),
                 1.5px 3px 0 #824795,
                 2px 4px 0 #69367b,
                 2.5px 5px 0 #50295f;
+            transition: color .85s ease, text-shadow .85s ease;
         }
 
-        .wordmark-base {
-            z-index: 1;
-            color: #fff0fa;
-        }
+        .wordmark-base { z-index: 1; color: #fff0fa; }
 
         .wordmark-ink {
             z-index: 2;
@@ -188,10 +245,7 @@
             }
         }
 
-        .links {
-            display: grid;
-            gap: 12px;
-        }
+        .links { display: grid; gap: 12px; }
 
         .profile-link {
             position: relative;
@@ -234,27 +288,65 @@
             width: 19px;
             height: 19px;
             fill: currentColor;
+            overflow: visible;
+        }
+
+        .steam-joint { transform-origin: 8px 16px; }
+        .discord-eyes { transform-origin: center; transform-box: fill-box; }
+        .sound-bars path { transform-box: fill-box; transform-origin: center; }
+
+        .responding .telegram-plane { animation: fly .46s ease-out; }
+        .responding .steam-joint { animation: hinge .46s ease-in-out; }
+        .responding .discord-eyes { animation: blink .38s ease-in-out; }
+        .responding .sound-bars path { animation: sound-wave .34s ease-in-out; }
+        .responding .sound-bars path:nth-child(2) { animation-delay: .045s; }
+        .responding .sound-bars path:nth-child(3) { animation-delay: .09s; }
+        .responding .sound-bars path:nth-child(4) { animation-delay: .135s; }
+
+        @keyframes fly {
+            45% { transform: translate(3px, -4px) rotate(-8deg); }
+        }
+
+        @keyframes hinge {
+            45% { transform: rotate(-17deg); }
+        }
+
+        @keyframes blink {
+            42%, 56% { transform: scaleY(.16); }
+        }
+
+        @keyframes sound-wave {
+            35% { transform: scaleY(1.55); }
+            75% { transform: scaleY(.70); }
         }
 
         @media (hover: hover) {
             .profile-link:hover::before { background: #ffd9e9; }
+            .view-toggle:hover { background: #392138e8; }
         }
 
         .profile-link:active::before { background: #efb6d0; }
 
-        .profile-link:focus-visible {
+        :is(.profile-link, .cash, .view-toggle):focus-visible {
             outline: 2px solid #fff3fa;
             outline-offset: 3px;
         }
 
         .cash {
             --depth: 17px;
+            --lift: -20px;
             position: absolute;
             z-index: 4;
             width: 110px;
             height: 54px;
-            pointer-events: none;
+            padding: 0;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            appearance: none;
+            cursor: pointer;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
             filter: drop-shadow(0 8px 5px #080b09a6)
                     drop-shadow(0 0 5px #85ed9a55);
         }
@@ -284,7 +376,7 @@
                 );
         }
 
-        .banknote {
+        .banknote, .secret-note {
             position: absolute;
             inset: 0;
             display: grid;
@@ -296,7 +388,23 @@
                 repeating-linear-gradient(35deg, #e5eed4 0 2px, #d2dfc4 2px 4px);
         }
 
-        .banknote::before {
+        .secret-note {
+            color: #426843;
+            font: bold 17px/1 Georgia, serif;
+            letter-spacing: .06em;
+        }
+
+        .banknote {
+            transform-origin: right bottom;
+            transition: transform .32s ease, box-shadow .32s ease;
+        }
+
+        .cash.open .banknote {
+            transform: translate(-3px, var(--lift)) rotate(-9deg);
+            box-shadow: 0 6px 6px #18291e55;
+        }
+
+        .banknote::before, .secret-note::before {
             content: "";
             position: absolute;
             inset: 4px;
@@ -350,8 +458,8 @@
 
             .wordmark-depth {
                 text-shadow:
-                    .5px 1px 0 #bb82c7,
-                    1px 2px 0 #9458a6,
+                    .5px 1px 0 var(--reflection),
+                    1px 2px 0 var(--reflection),
                     1.5px 3px 0 #653577;
             }
 
@@ -370,15 +478,16 @@
 
             .cash {
                 --depth: 9px;
+                --lift: -13px;
                 width: 56px;
                 height: 28px;
                 filter: drop-shadow(0 4px 3px #080b0980);
             }
 
             .cash-top { top: -15px; left: -9px; }
-            .cash-bottom { right: -6px; bottom: -9px; }
+            .cash-bottom { right: -6px; bottom: -11px; }
 
-            .banknote::before {
+            .banknote::before, .secret-note::before {
                 inset: 2px;
                 border-width: 1px;
                 border-radius: 3px;
@@ -386,6 +495,7 @@
 
             .denomination { top: 4px; left: 4px; font-size: 6px; }
             .dollar { font-size: 15px; }
+            .secret-note { font-size: 11px; }
         }
 
         @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
@@ -395,6 +505,15 @@
 
         @media (prefers-reduced-motion: reduce) {
             .petals, .effect, .wordmark-ink { display: none; }
+
+            .profile, .profile::before, .shade, .banknote, .wordmark-depth {
+                transition: none;
+            }
+
+            .responding .telegram-plane, .responding .steam-joint,
+            .responding .discord-eyes, .responding .sound-bars path {
+                animation: none;
+            }
         }
 
         @media (forced-colors: active) {
@@ -413,18 +532,28 @@
         <div class="petals" id="petals"></div>
     </div>
 
+    <button type="button" id="view-toggle" class="view-toggle"
+            aria-label="Clip view" aria-pressed="false"
+            aria-controls="profile" title="Watch the clip">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+            <path class="close-icon" d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+    </button>
+
     <main class="page">
-        <section class="profile" aria-labelledby="profile-name">
+        <section class="profile" id="profile" aria-labelledby="profile-name">
             <canvas class="effect" id="cup-layer" aria-hidden="true"></canvas>
             <canvas class="effect" id="liquid-layer" aria-hidden="true"></canvas>
 
-            <div class="cash cash-top" aria-hidden="true">
-                <div class="banknote">
+            <button type="button" class="cash cash-top" aria-label="Lift the top banknote">
+                <span class="secret-note" aria-hidden="true">RC</span>
+                <span class="banknote" aria-hidden="true">
                     <span class="denomination">100</span>
                     <span class="dollar">$</span>
                     <span class="strap"></span>
-                </div>
-            </div>
+                </span>
+            </button>
 
             <h1 id="profile-name">
                 <span class="wordmark">
@@ -438,7 +567,7 @@
                 <a class="profile-link" href="https://t.me/realcanad"
                    target="_blank" rel="noopener noreferrer">
                     <span class="link-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <svg class="telegram-plane" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M21.9 3.2 18.5 20c-.2.8-.7 1-1.4.6l-5.2-3.8-2.5 2.4c-.3.3-.4.4-.8.4l.4-5.3 9.6-8.7c.4-.4-.1-.5-.6-.2L6.1 12.9 1 11.3c-.8-.3-.8-.8.2-1.2L21 2.5c.7-.3 1.2.2.9.7Z"/>
                         </svg>
                         MY TELEGRAM
@@ -451,10 +580,13 @@
                     <span class="link-label">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <g fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="16.8" cy="7.2" r="4.5"/>
-                                <circle cx="16.8" cy="7.2" r="2.1"/>
+                                <g class="steam-joint">
+                                    <circle cx="16.8" cy="7.2" r="4.5"/>
+                                    <circle cx="16.8" cy="7.2" r="2.1"/>
+                                    <path d="m9 13 4-6m-2 11 7-6"/>
+                                </g>
                                 <circle cx="8.2" cy="16.5" r="3.6"/>
-                                <path d="m9 13 4-6m-2 11 7-6M2 13l6 3"/>
+                                <path d="m2 13 6 3"/>
                             </g>
                         </svg>
                         MY STEAM
@@ -467,7 +599,11 @@
                    aria-label="Add cleanpadol on Discord">
                     <span class="link-label">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M19.7 5.4a18 18 0 0 0-4.3-1.3l-.6 1.2a15 15 0 0 0-5.6 0l-.6-1.2a18 18 0 0 0-4.3 1.3C1.7 9.2.9 13 .9 16.8a17 17 0 0 0 5.4 2.8l1.2-1.8-1.7-.8.4-.3a13.4 13.4 0 0 0 11.6 0l.4.3-1.7.8 1.2 1.8a17 17 0 0 0 5.4-2.8c0-3.8-.8-7.6-3.4-11.4ZM8.5 14.8c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm7 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/>
+                            <path d="M19.7 5.4a18 18 0 0 0-4.3-1.3l-.6 1.2a15 15 0 0 0-5.6 0l-.6-1.2a18 18 0 0 0-4.3 1.3C1.7 9.2.9 13 .9 16.8a17 17 0 0 0 5.4 2.8l1.2-1.8-1.7-.8.4-.3a13.4 13.4 0 0 0 11.6 0l.4.3-1.7.8 1.2 1.8a17 17 0 0 0 5.4-2.8c0-3.8-.8-7.6-3.4-11.4Z"/>
+                            <g class="discord-eyes" fill="#f3bad6">
+                                <ellipse cx="8.5" cy="12.8" rx="1.8" ry="2"/>
+                                <ellipse cx="15.5" cy="12.8" rx="1.8" ry="2"/>
+                            </g>
                         </svg>
                         ADD ON DISCORD
                     </span>
@@ -477,9 +613,12 @@
                    target="_blank" rel="noopener noreferrer">
                     <span class="link-label">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <g fill="none" stroke="currentColor"
+                            <g class="sound-bars" fill="none" stroke="currentColor"
                                stroke-width="1.5" stroke-linecap="round">
-                                <path d="M1.5 13.5v2 M4 12v4.5 M6.5 10v7 M9 8v9"/>
+                                <path d="M1.5 13.5v2"/>
+                                <path d="M4 12v4.5"/>
+                                <path d="M6.5 10v7"/>
+                                <path d="M9 8v9"/>
                             </g>
                             <path d="M11 7.2A6.2 6.2 0 0 1 20 11a3.4 3.4 0 1 1 .4 6.8H11Z"/>
                         </svg>
@@ -488,17 +627,62 @@
                 </a>
             </nav>
 
-            <div class="cash cash-bottom" aria-hidden="true">
-                <div class="banknote">
+            <button type="button" class="cash cash-bottom" aria-label="Lift the bottom banknote">
+                <span class="secret-note" aria-hidden="true">RC</span>
+                <span class="banknote" aria-hidden="true">
                     <span class="denomination">100</span>
                     <span class="dollar">$</span>
                     <span class="strap"></span>
-                </div>
-            </div>
+                </span>
+            </button>
         </section>
     </main>
 
     <script>
+        const profile = document.getElementById("profile");
+        const wordmark = profile.querySelector(".wordmark");
+        const links = [...profile.querySelectorAll(".profile-link")];
+        const viewToggle = document.getElementById("view-toggle");
+        const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+        function setClipMode(enabled) {
+            document.body.classList.toggle("clip-mode", enabled);
+            profile.inert = enabled;
+            viewToggle.setAttribute("aria-pressed", String(enabled));
+            viewToggle.title = enabled ? "Show profile" : "Watch the clip";
+            viewToggle.focus({ preventScroll: true });
+            profile.dispatchEvent(new Event("viewchange"));
+        }
+
+        viewToggle.addEventListener("click", () => setClipMode(!profile.inert));
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && profile.inert) setClipMode(false);
+        });
+
+        for (const cash of profile.querySelectorAll(".cash")) {
+            let closeTimer;
+            cash.addEventListener("click", () => {
+                clearTimeout(closeTimer);
+                cash.classList.add("open");
+                closeTimer = setTimeout(() => cash.classList.remove("open"), 1250);
+            });
+        }
+
+        for (const link of links) {
+            function animateIcon() {
+                if (motion.matches || link.classList.contains("responding")) return;
+                link.classList.add("responding");
+                setTimeout(() => link.classList.remove("responding"), 550);
+            }
+
+            link.addEventListener("pointerenter", event => {
+                if (event.pointerType === "mouse") animateIcon();
+            });
+            link.addEventListener("pointerdown", animateIcon);
+            link.addEventListener("click", animateIcon);
+        }
+
         document.getElementById("discord-link").addEventListener("click", () => {
             navigator.clipboard?.writeText("cleanpadol").catch(() => {});
         });
@@ -520,7 +704,6 @@
             petal.style.setProperty("--drift", `${Math.random() * 116 - 58}px`);
             fragment.append(petal);
         }
-
         petals.append(fragment);
 
         const files = ["./background.mp4", "./background-2.mp4", "./background-3.mp4"];
@@ -631,7 +814,6 @@
                     current.classList.remove("visible");
                     current.pause();
                     [current, standby] = [standby, current];
-
                     currentFile = file;
                     switchAt = performance.now() + seconds * 1000;
                 } catch {
@@ -650,26 +832,83 @@
         window.addEventListener("pageshow", resumeVideo);
         resumeVideo();
         runMontage();
+
+        /* Одна проба цвета для букв и рамки. */
+        const sample = document.createElement("canvas");
+        sample.width = 16;
+        sample.height = 12;
+        const sampler = sample.getContext("2d", { willReadFrequently: true });
+        const blockedSources = new Set();
+
+        function reflectFrame() {
+            if (!sampler || document.hidden || profile.inert || motion.matches) return;
+            if (current.readyState < 2 || !current.videoWidth) return;
+
+            if (blockedSources.has(current.currentSrc)) {
+                profile.style.removeProperty("--reflection");
+                return;
+            }
+
+            try {
+                const vw = current.videoWidth;
+                const vh = current.videoHeight;
+                const cover = Math.max(current.clientWidth / vw, current.clientHeight / vh) * 1.36;
+                if (!cover) return;
+
+                const sw = current.clientWidth / cover;
+                const sh = current.clientHeight / cover;
+                sampler.drawImage(current, (vw - sw) / 2, (vh - sh) / 2, sw, sh,
+                    0, 0, sample.width, sample.height);
+
+                const pixels = sampler.getImageData(0, 0, sample.width, sample.height).data;
+                let red = 0, green = 0, blue = 0, total = 0;
+
+                for (let i = 0; i < pixels.length; i += 4) {
+                    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+                    const peak = Math.max(r, g, b);
+                    if (peak < 28) continue;
+                    const chroma = peak - Math.min(r, g, b);
+                    const weight = 1 + chroma * chroma / 500;
+                    red += r * weight;
+                    green += g * weight;
+                    blue += b * weight;
+                    total += weight;
+                }
+
+                if (total) {
+                    const channels = [red, green, blue].map(value =>
+                        Math.round(45 + .79 * value / total)
+                    );
+                    profile.style.setProperty("--reflection", `rgb(${channels.join(",")})`);
+                }
+            } catch (error) {
+                if (error.name === "SecurityError") {
+                    blockedSources.add(current.currentSrc);
+                    sample.width = 16;
+                    profile.style.removeProperty("--reflection");
+                }
+            }
+        }
+
+        setInterval(reflectFrame, 1000);
+        current.addEventListener("loadeddata", reflectFrame, { once: true });
     </script>
 
     <script>
         (() => {
-            const profile = document.querySelector(".profile");
-            const links = [...profile.querySelectorAll(".profile-link")];
-            const name = profile.querySelector(".wordmark");
             const cupCanvas = document.getElementById("cup-layer");
             const liquidCanvas = document.getElementById("liquid-layer");
             const cup = cupCanvas.getContext("2d");
             const ink = liquidCanvas.getContext("2d");
             if (!cup || !ink) return;
 
-            const motion = matchMedia("(prefers-reduced-motion: reduce)");
             const forward = 2.40;
             const hold = .15;
             const duration = forward * 2 + hold;
             const clamp = x => Math.max(0, Math.min(1, x));
 
             let width, height, scale, gravity, left, bottom;
+            let rim;
             let surfaces = [];
             let drops = [];
             let frame = 0;
@@ -697,20 +936,20 @@
                 }
 
                 points.push("100% 110%", "0% 110%");
-                name.style.setProperty("--wave", `polygon(${points.join(",")})`);
-                name.style.setProperty("--glint-x", `${pointerX ?? (27 + 52 * fill)}%`);
+                wordmark.style.setProperty("--wave", `polygon(${points.join(",")})`);
+                wordmark.style.setProperty("--glint-x", `${pointerX ?? (27 + 52 * fill)}%`);
             }
 
-            name.addEventListener("pointermove", event => {
+            wordmark.addEventListener("pointermove", event => {
                 if (event.pointerType !== "mouse" || motion.matches) return;
-                const rect = name.getBoundingClientRect();
+                const rect = wordmark.getBoundingClientRect();
                 pointerX = clamp((event.clientX - rect.left) / rect.width) * 100;
-                name.style.setProperty("--glint-x", `${pointerX}%`);
+                wordmark.style.setProperty("--glint-x", `${pointerX}%`);
             });
 
-            name.addEventListener("pointerleave", () => {
+            wordmark.addEventListener("pointerleave", () => {
                 pointerX = null;
-                if (!frame) name.style.removeProperty("--glint-x");
+                if (!frame) wordmark.style.removeProperty("--glint-x");
             });
 
             function oval(ctx, x, y, rx, ry, fill) {
@@ -740,13 +979,21 @@
                 surfaces = links.map(link => {
                     const r = link.getBoundingClientRect();
                     return {
-                        x: r.left - area.left,
-                        y: r.top - area.top,
-                        w: r.width,
-                        h: r.height,
+                        x: r.left - area.left, y: r.top - area.top,
+                        w: r.width, h: r.height,
                         radius: parseFloat(getComputedStyle(link).borderRadius)
                     };
                 });
+
+                const radius = parseFloat(getComputedStyle(profile).borderBottomLeftRadius) - .5;
+                const startY = card.top - area.top + card.height * .49;
+                const rimBottom = bottom - .5;
+                const straight = rimBottom - radius - startY;
+                const arc = Math.PI * radius / 2;
+                rim = {
+                    x: left + .5, startY, bottom: rimBottom, radius, straight, arc,
+                    length: straight + arc + card.width * .22
+                };
             }
 
             function pose(t) {
@@ -817,7 +1064,6 @@
 
                 const level = -26 + 3.2 * smooth((t - .33) / .60)
                     + Math.sin(13 * t) * Math.exp(-2.2 * t);
-
                 const juice = cup.createLinearGradient(-15, -32, 12, -18);
                 juice.addColorStop(0, "#4a0d72");
                 juice.addColorStop(.4, "#b748d9");
@@ -849,6 +1095,74 @@
                 ink.restore();
             }
 
+            /* Длина пути измеряется в пикселях вдоль реального скругления. */
+            function rimPoint(distance) {
+                if (distance <= rim.straight) {
+                    return { x: rim.x, y: rim.startY + distance };
+                }
+
+                const around = distance - rim.straight;
+                if (around < rim.arc) {
+                    const angle = around / rim.radius;
+                    return {
+                        x: rim.x + rim.radius * (1 - Math.cos(angle)),
+                        y: rim.bottom - rim.radius + rim.radius * Math.sin(angle)
+                    };
+                }
+
+                return {
+                    x: rim.x + rim.radius + around - rim.arc,
+                    y: rim.bottom
+                };
+            }
+
+            function drawRimDrop(t) {
+                const birth = .46;
+                const flight = .55;
+                const age = t - birth;
+                if (age <= 0) return;
+
+                const radius = 3.9 * scale;
+                if (age < flight) {
+                    const origin = lip(birth);
+                    const vx = (rim.x - origin.x) / flight;
+                    const vy = (rim.startY - origin.y) / flight - gravity * flight / 2;
+                    bead(
+                        origin.x + vx * age,
+                        origin.y + vy * age + gravity * age * age / 2,
+                        radius * smooth(age / .07), vx, vy + gravity * age
+                    );
+                    return;
+                }
+
+                // Разгон на вертикальной грани и торможение на нижней.
+                const travel = clamp((age - flight) / (forward - birth - flight));
+                const distance = rim.length * smooth(travel);
+                const head = rimPoint(distance);
+                const tailLength = Math.min(distance, 47 * scale);
+                const steps = 14;
+
+                ink.save();
+                ink.lineCap = "round";
+                for (let i = 1; i <= steps; i++) {
+                    const u = i / steps;
+                    const a = rimPoint(distance - tailLength * (1 - (i - 1) / steps));
+                    const b = rimPoint(distance - tailLength * (1 - u));
+                    ink.strokeStyle = `rgba(208, 107, 247, ${.70 * u})`;
+                    ink.lineWidth = scale * (.6 + 2.2 * u);
+                    ink.beginPath();
+                    ink.moveTo(a.x, a.y);
+                    ink.lineTo(b.x, b.y);
+                    ink.stroke();
+                }
+                ink.restore();
+
+                const previous = rimPoint(Math.max(0, distance - 1));
+                bead(head.x, head.y, radius,
+                    (head.x - previous.x) * 180,
+                    (head.y - previous.y) * 180);
+            }
+
             function surfaceX(stage, u) {
                 return stage.x + stage.bend * Math.sin(Math.PI * u) + stage.drift * u;
             }
@@ -859,7 +1173,6 @@
                 const origin = lip(birth);
                 const radius = (index % 3 === 0 ? 6.1 : 3.1) * scale
                     * (.85 + Math.random() * .4);
-
                 const lane = index % 3 === 0
                     ? .77 + Math.random() * .12
                     : .08 + Math.random() * .18;
@@ -911,10 +1224,8 @@
                 const box = stage.surface;
                 ink.save();
                 ink.beginPath();
-
                 if (ink.roundRect) ink.roundRect(box.x, box.y, box.w, box.h, box.radius);
                 else ink.rect(box.x, box.y, box.w, box.h);
-
                 ink.clip();
 
                 function stroke(offset, lineWidth, color) {
@@ -941,8 +1252,8 @@
             function drawDrop(drop, t) {
                 const age = t - drop.birth;
                 if (age <= 0) return;
-
                 const r = drop.radius;
+
                 if (age < drop.flight) {
                     const x = drop.origin.x + drop.vx * age;
                     const y = drop.origin.y + drop.vy * age + .5 * gravity * age ** 2;
@@ -974,7 +1285,6 @@
                     const progress = clamp(local / stage.slide);
                     const u = .20 * progress + .80 * progress ** 1.7;
                     wetPath(stage, u, r);
-
                     const edgeX = surfaceX(stage, 1);
                     const edgeY = stage.y + stage.length;
 
@@ -1023,7 +1333,6 @@
 
                 const last = drop.stages[drop.stages.length - 1];
                 const landed = t - (last.start + last.slide + last.cling + last.fall);
-
                 if (landed >= 0) {
                     const spread = smooth(landed / .15);
                     const x = surfaceX(last, 1);
@@ -1058,11 +1367,12 @@
                 cup.restore();
 
                 for (const drop of drops) drawDrop(drop, t);
+                drawRimDrop(t);
                 frame = requestAnimationFrame(render);
             }
 
             function begin() {
-                if (document.hidden || motion.matches) return;
+                if (document.hidden || motion.matches || profile.inert) return;
                 measure();
                 drops = Array.from({ length: 20 }, (_, i) => makeDrop(i));
                 started = performance.now();
@@ -1075,10 +1385,11 @@
                 cancelAnimationFrame(frame);
                 frame = 0;
                 if (width && height) clear();
-                name.style.removeProperty("--wave");
-                name.style.removeProperty("--glint-x");
+                pointerX = null;
+                wordmark.style.removeProperty("--wave");
+                wordmark.style.removeProperty("--glint-x");
 
-                if (!document.hidden && !motion.matches) {
+                if (!document.hidden && !motion.matches && !profile.inert) {
                     timer = setTimeout(begin, 1200);
                 }
             }
@@ -1086,7 +1397,7 @@
             const observer = new ResizeObserver(reset);
             observer.observe(profile);
             for (const link of links) observer.observe(link);
-
+            profile.addEventListener("viewchange", reset);
             document.addEventListener("visibilitychange", reset);
             motion.addEventListener("change", reset);
             reset();
